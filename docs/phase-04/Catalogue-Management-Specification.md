@@ -1,0 +1,5 @@
+# Catalogue management
+
+Published catalogue data is served through PublicCatalogue, which powers Blade and the read-only product API. Staff use the PrimeReact workspace at /admin/catalogue. Product state is draft, active, inactive or archived. Taxonomy and media have active/inactive state. Draft and archived products stay out of public lookup, and an inactive ancestor hides its categories. Products can belong to multiple collections. Staff assign a category, product code and SKU, variant attributes, weights, stock mode and price rules. The existing hero, gallery, search and styling continue to use progressively enhanced Blade.
+
+Category edits reject cycles. Product and variant identifiers are constrained by MySQL. Variant stock tracking changes are restricted once movements exist. Synthetic records illustrate the workflow and are excluded from production product publication. The synthetic images are illustrative. Full business content, all optional product attributes and storefront merchandising rules need retailer input.

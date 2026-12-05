@@ -1,0 +1,60 @@
+{
+  "timestampUtc": "2026-12-04T07:54:42.053Z",
+  "browser": "149.0.7827.55",
+  "note": "Local Docker lab proxy only. Field p75 Core Web Vitals and 200-session staging load remain post-staging/launch gates (NFR-01, NFR-05).",
+  "budgets": {
+    "lcpMaxMs": 2500,
+    "clsMax": 0.1,
+    "transferMaxBytes": 1572864,
+    "catalogueApiP95MaxMs": 500
+  },
+  "routes": {
+    "/": [
+      {
+        "lcpMs": 896,
+        "cls": 0.0016,
+        "transferBytes": 513859,
+        "transferKB": 501.8
+      },
+      {
+        "lcpMs": 748,
+        "cls": 0.0016,
+        "transferBytes": 513859,
+        "transferKB": 501.8
+      }
+    ],
+    "/collections": [
+      {
+        "lcpMs": 2316,
+        "cls": 0.0022,
+        "transferBytes": 435025,
+        "transferKB": 424.8
+      },
+      {
+        "lcpMs": 2280,
+        "cls": 0.0022,
+        "transferBytes": 435025,
+        "transferKB": 424.8
+      }
+    ],
+    "/pieces/contour-ring": [
+      {
+        "lcpMs": 968,
+        "cls": 0.0029,
+        "transferBytes": 220303,
+        "transferKB": 215.1
+      },
+      {
+        "lcpMs": 948,
+        "cls": 0.0029,
+        "transferBytes": 220303,
+        "transferKB": 215.1
+      }
+    ]
+  },
+  "apiLatencyProxyMs": {
+    "catalogueProductsP95Ms": 302.45,
+    "healthP95Ms": 73.7,
+    "sampleCount": 20
+  }
+}

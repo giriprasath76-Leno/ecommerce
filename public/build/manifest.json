@@ -1,0 +1,85 @@
+{
+  "_index-DGU3qBWA.js": {
+    "file": "assets/index-DGU3qBWA.js",
+    "name": "index"
+  },
+  "node_modules/@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2": {
+    "file": "assets/cormorant-garamond-latin-wght-normal-CUoBjw-S.woff2",
+    "src": "node_modules/@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2"
+  },
+  "node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2": {
+    "file": "assets/manrope-latin-wght-normal-DHIcAJRg.woff2",
+    "src": "node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2"
+  },
+  "node_modules/gsap/ScrollTrigger.js": {
+    "file": "assets/ScrollTrigger-D_by9TBS.js",
+    "name": "ScrollTrigger",
+    "src": "node_modules/gsap/ScrollTrigger.js",
+    "isDynamicEntry": true
+  },
+  "node_modules/gsap/index.js": {
+    "file": "assets/gsap-BmURElnN.js",
+    "name": "gsap",
+    "src": "node_modules/gsap/index.js",
+    "isDynamicEntry": true
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-xIeFla5N.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/css/catalogue.css": {
+    "file": "assets/catalogue-9QfK0CVy.css",
+    "src": "resources/css/catalogue.css",
+    "isEntry": true,
+    "name": "catalogue",
+    "names": [
+      "catalogue.css"
+    ]
+  },
+  "resources/css/storefront.css": {
+    "file": "assets/storefront-D2iRDsoA.css",
+    "src": "resources/css/storefront.css",
+    "isEntry": true,
+    "name": "storefront",
+    "names": [
+      "storefront.css"
+    ]
+  },
+  "resources/js/admin.tsx": {
+    "file": "assets/admin-BXtEIFuQ.js",
+    "name": "admin",
+    "src": "resources/js/admin.tsx",
+    "isEntry": true,
+    "imports": [
+      "_index-DGU3qBWA.js"
+    ],
+    "css": [
+      "assets/admin-BHPS_MNo.css"
+    ]
+  },
+  "resources/js/storefront.ts": {
+    "file": "assets/storefront-CRI3rr-e.js",
+    "name": "storefront",
+    "src": "resources/js/storefront.ts",
+    "isEntry": true,
+    "dynamicImports": [
+      "node_modules/gsap/index.js",
+      "node_modules/gsap/ScrollTrigger.js",
+      "resources/js/storefront/icons.ts"
+    ]
+  },
+  "resources/js/storefront/icons.ts": {
+    "file": "assets/icons-fjDtztn1.js",
+    "name": "icons",
+    "src": "resources/js/storefront/icons.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_index-DGU3qBWA.js"
+    ]
+  }
+}

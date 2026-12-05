@@ -1,0 +1,3808 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Jewellery commerce API",
+    "version": "1.0.0-design",
+    "description": "Phase 1 contract for approved SRS and FRS 1.1. Blade HTML routes, Sanctum CSRF initialization, email link landings and hosted provider pages are outside this JSON surface. Proposed fields and permission names are subject to design approval. Provider-native integration schema, country-specific checkout configuration and operational policy require recorded decisions before acceptance. Send UTC RFC 3339 timestamps and decimal money strings. Require CSRF on same-origin mutations even for guest sessions. Return private responses with Cache-Control: private, no-store. Deny access by resource owner and permission independently of opaque ids. Never expose or accept card numbers, CVV or client-supplied payable totals. Idempotency keys are scoped by actor, operation and resource. Replay the committed result for the identical canonical payload, return 409 for reuse with a different payload or an in-progress attempt, and reconcile external side effects before another attempt. Browser guest identity persists in an opaque session and is separate from order access. The application either issues a per-order scoped grant or maintains a server-side authorized order set behind a guest order cookie, so placing a second order does not accidentally authorize access to a third party's order. Rotations, expiry and concurrent access must be tested."
+  },
+  "servers": [{"url":"/api/v1"}],
+  "paths": {
+    "/products": {
+      "get": {
+        "operationId": "listProducts",
+        "summary": "List Products",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-02"],
+        "security": [],
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          },
+          {"name":"q","in":"query","required":false,"schema":{"type":"string","maxLength":120}},
+          {"name":"metal","in":"query","required":false,"schema":{"type":"string","minLength":1}},
+          {"name":"purity","in":"query","required":false,"schema":{"type":"string","minLength":1}},
+          {
+            "name": "min_price",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"}
+          },
+          {
+            "name": "max_price",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"}
+          },
+          {"name":"occasion","in":"query","required":false,"schema":{"type":"string","minLength":1}},
+          {"name":"size","in":"query","required":false,"schema":{"type":"string","minLength":1}},
+          {"name":"available","in":"query","required":false,"schema":{"type":"boolean"}},
+          {"name":"collection","in":"query","required":false,"schema":{"type":"string","minLength":1}},
+          {"name":"category","in":"query","required":false,"schema":{"type":"string","minLength":1}},
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"string","enum":["newest","price_asc","price_desc","relevance"]}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Product"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/products/{slug}": {
+      "get": {
+        "operationId": "getProduct",
+        "summary": "Get Product",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-03"],
+        "security": [],
+        "parameters": [{"name":"slug","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Product"}}}
+          },
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/collections": {
+      "get": {
+        "operationId": "listCollections",
+        "summary": "List Collections",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-02"],
+        "security": [],
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Named"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/collections/{slug}": {
+      "get": {
+        "operationId": "getCollection",
+        "summary": "Get Collection",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-02"],
+        "security": [],
+        "parameters": [{"name":"slug","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Named"}}}
+          },
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "operationId": "register",
+        "summary": "Register",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{},{"session":[]}],
+        "description": "Generic 202 on supported signup paths. Verification delivery is queued and rate limited.",
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AuthInput"}}}},
+        "responses": {
+          "202": {"description":"Accepted for processing"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "login",
+        "summary": "Login",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{},{"session":[]}],
+        "description": "Rate limited generic failure. Regenerate session; merge valid guest cart lines transactionally, report invalid or excess lines via the cart view. Staff challenge gates privileged access.",
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/LoginInput"}}}},
+        "responses": {
+          "204": {"description":"Completed without response body"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "summary": "Logout",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "responses": {
+          "204": {"description":"Completed without response body"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/auth/verification/request": {
+      "post": {
+        "operationId": "sendContactVerification",
+        "summary": "Send Contact Verification",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "responses": {
+          "202": {"description":"Accepted for processing"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/auth/verification/confirm": {
+      "post": {
+        "operationId": "verifyContact",
+        "summary": "Verify Contact",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/VerificationInput"}}}},
+        "responses": {
+          "204": {"description":"Completed without response body"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/auth/password/forgot": {
+      "post": {
+        "operationId": "requestPasswordReset",
+        "summary": "Request Password Reset",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{},{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EmailInput"}}}},
+        "responses": {
+          "202": {"description":"Accepted for processing"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/auth/password/reset": {
+      "post": {
+        "operationId": "resetPassword",
+        "summary": "Reset Password",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{},{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ResetInput"}}}},
+        "responses": {
+          "204": {"description":"Completed without response body"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/auth/mfa/verify": {
+      "post": {
+        "operationId": "verifyStaffMfa",
+        "summary": "Verify Staff Mfa",
+        "tags": ["Storefront"],
+        "x-requirements": ["SEC-02"],
+        "security": [{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MfaInput"}}}},
+        "responses": {
+          "204": {"description":"Completed without response body"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/account": {
+      "get": {
+        "operationId": "getProfile",
+        "summary": "Get Profile",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Customer"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "patch": {
+        "operationId": "updateProfile",
+        "summary": "Update Profile",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProfileInput"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Customer"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/account/addresses": {
+      "get": {
+        "operationId": "listAddresses",
+        "summary": "List Addresses",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/SavedAddress"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "post": {
+        "operationId": "createAddress",
+        "summary": "Create Address",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Address"}}}},
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/SavedAddress"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/account/addresses/{id}": {
+      "patch": {
+        "operationId": "updateAddress",
+        "summary": "Update Address",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Address"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/SavedAddress"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "delete": {
+        "operationId": "deleteAddress",
+        "summary": "Delete Address",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "responses": {
+          "204": {"description":"Completed without response body"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/wishlist": {
+      "get": {
+        "operationId": "listWishlist",
+        "summary": "List Wishlist",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/WishlistItem"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "post": {
+        "operationId": "addWishlistItem",
+        "summary": "Add Wishlist Item",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WishlistItem"}}}},
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/WishlistItem"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/wishlist/{variant_id}": {
+      "delete": {
+        "operationId": "removeWishlistItem",
+        "summary": "Remove Wishlist Item",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-05"],
+        "security": [{"session":[]}],
+        "parameters": [
+          {"name":"variant_id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "responses": {
+          "204": {"description":"Completed without response body"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/cart": {
+      "get": {
+        "operationId": "getCart",
+        "summary": "Get Cart",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-06"],
+        "security": [{},{"session":[]}],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Cart"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/cart/items": {
+      "post": {
+        "operationId": "addCartItem",
+        "summary": "Add Cart Item",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-06"],
+        "security": [{},{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CartItemInput"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Cart"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/cart/items/{id}": {
+      "patch": {
+        "operationId": "updateCartItem",
+        "summary": "Update Cart Item",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-06"],
+        "security": [{},{"session":[]}],
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/QuantityInput"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Cart"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "delete": {
+        "operationId": "removeCartItem",
+        "summary": "Remove Cart Item",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-06"],
+        "security": [{},{"session":[]}],
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Cart"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/shipping/options": {
+      "post": {
+        "operationId": "listShippingOptions",
+        "summary": "List Shipping Options",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-06"],
+        "security": [{},{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ShippingInput"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/ShippingOptions"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/quotes": {
+      "post": {
+        "operationId": "createQuote",
+        "summary": "Create Quote",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-04"],
+        "security": [{},{"session":[]}],
+        "description": "Price active cart lines against eligible rates, address, shipping and promotions. Responses identify the exact quote the customer must accept. Require a full address when approved tax or shipping rules need it. Changed inputs that affect the accepted quote require explicit requote. Missing business rules fail closed.",
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref":"#/components/schemas/QuoteInput"},
+              "example": {"cart_version":7,"postcode":"000000","shipping_option_id":"shipping_example"}
+            }
+          }
+        },
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Quote"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/checkout": {
+      "post": {
+        "operationId": "placeOrder",
+        "summary": "Place Order",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-06"],
+        "security": [{},{"session":[]}],
+        "description": "Atomically accept current unexpired quote and reserve inventory. Validate current cart, address, coupon, shipping, stock and eligibility. Return 409 when explicit requote or quantity correction is required. Set an opaque, expiring guest order access cookie for guest checkout. Account order claims are server-controlled.",
+        "parameters": [{"$ref":"#/components/parameters/Idempotency"},{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Checkout"}}}},
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/CheckoutResult"}}},
+            "headers": {
+              "Set-Cookie": {
+                "description": "For guest checkout, issue browser-retained scoped order access with Secure, HttpOnly and SameSite policy.",
+                "schema": {"type":"string"}
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {
+            "description": "Refresh and explicitly accept a new quote, or correct unavailable stock, a conflicting cart or a repeated idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/Error"},
+                "example": {
+                  "code": "QUOTE_EXPIRED",
+                  "message": "Review the updated price before continuing.",
+                  "request_id": "req_example"
+                }
+              }
+            }
+          },
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/orders": {
+      "get": {
+        "operationId": "listCustomerOrders",
+        "summary": "List Customer Orders",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-09"],
+        "security": [{"session":[]}],
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Order"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "operationId": "getOrder",
+        "summary": "Get Order",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-09"],
+        "security": [{"session":[]},{"guestOrder":[]}],
+        "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Order"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/orders/{id}/tracking": {
+      "get": {
+        "operationId": "getTracking",
+        "summary": "Get Tracking",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-08"],
+        "security": [{"session":[]},{"guestOrder":[]}],
+        "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/TrackingList"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/orders/{id}/invoice": {
+      "get": {
+        "operationId": "getInvoice",
+        "summary": "Get Invoice",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-09"],
+        "security": [{"session":[]},{"guestOrder":[]}],
+        "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/pdf":{"schema":{"type":"string","format":"binary"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/orders/{id}/cancel": {
+      "post": {
+        "operationId": "cancelOrder",
+        "summary": "Cancel Order",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-09"],
+        "security": [{"session":[]},{"guestOrder":[]}],
+        "description": "Recheck permitted cancellation under transaction lock. Release active reservation exactly once. Paid cancellation follows configured refund and order transitions.",
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Note"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Order"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/orders/{id}/payment-attempts": {
+      "post": {
+        "operationId": "createPaymentAttempt",
+        "summary": "Create Payment Attempt",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-07"],
+        "security": [{"session":[]},{"guestOrder":[]}],
+        "description": "Validate active reservation, quote expiry, actor and order state before provider creation. Use the immutable server-calculated amount. Reconcile ambiguous provider timeout before retrying.",
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":false,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PaymentInput"}}}},
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/PaymentAttempt"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/webhooks/payments": {
+      "post": {
+        "operationId": "receivePaymentWebhook",
+        "summary": "Receive Payment Webhook",
+        "tags": ["Provider"],
+        "x-requirements": ["FR-07"],
+        "security": [{"providerSignature":[]}],
+        "description": "Validate provider signature over raw body using configured secret. Durably store a deduplicated receipt before acknowledging; duplicate valid events return 204. Verify capture amount, currency, identity and terminal state against server truth before committing stock. Preserve late or mismatched capture in reconciliation. Return 503 on a temporary persistence failure so the provider can retry.",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/WebhookEvent"}}}},
+        "responses": {
+          "204": {"description":"Completed without response body"},
+          "400": {"$ref":"#/components/responses/Error"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "503": {"$ref":"#/components/responses/Error"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/orders/{id}/returns": {
+      "post": {
+        "operationId": "requestReturn",
+        "summary": "Request Return",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-10"],
+        "security": [{"session":[]},{"guestOrder":[]}],
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReturnInput"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Return"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "get": {
+        "operationId": "listOrderReturns",
+        "summary": "List Order Returns",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-10"],
+        "security": [{"session":[]},{"guestOrder":[]}],
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Return"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/support/tickets": {
+      "post": {
+        "operationId": "createSupportTicket",
+        "summary": "Create Support Ticket",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-13"],
+        "security": [{},{"session":[]}],
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TicketInput"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Ticket"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/products": {
+      "get": {
+        "operationId": "listAdminProducts",
+        "summary": "List Admin Products",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/AdminProduct"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "post": {
+        "operationId": "createProduct",
+        "summary": "Create Product",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.write",
+        "x-staff-mfa-required": true,
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductWrite"}}}},
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/AdminProduct"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/products/{id}": {
+      "patch": {
+        "operationId": "updateProduct",
+        "summary": "Update Product",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProductWrite"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/AdminProduct"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/products/{id}/publication": {
+      "post": {
+        "operationId": "changeProductPublication",
+        "summary": "Change Product Publication",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.publish",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Transition"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/AdminProduct"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/products/{id}/variants": {
+      "post": {
+        "operationId": "createVariant",
+        "summary": "Create Variant",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-03"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/VariantInput"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Variant"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/variants/{id}": {
+      "patch": {
+        "operationId": "updateVariant",
+        "summary": "Update Variant",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-03"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/VariantInput"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Variant"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/products/{id}/media": {
+      "post": {
+        "operationId": "attachProductMedia",
+        "summary": "Attach Product Media",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-03"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"multipart/form-data":{"schema":{"$ref":"#/components/schemas/AssetInput"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Media"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        },
+        "description": " Quarantine and validate file content, type and size before use. Return evidence and private certificates require actor-scoped access."
+      }
+    },
+    "/admin/variants/{id}/certificates": {
+      "post": {
+        "operationId": "attachCertificate",
+        "summary": "Attach Certificate",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-03"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"multipart/form-data":{"schema":{"$ref":"#/components/schemas/AssetInput"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Ref"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        },
+        "description": " Quarantine and validate file content, type and size before use. Return evidence and private certificates require actor-scoped access."
+      }
+    },
+    "/admin/categories": {
+      "get": {
+        "operationId": "listAdminCategories",
+        "summary": "List Admin Categories",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-02"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Named"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "post": {
+        "operationId": "createCategory",
+        "summary": "Create Category",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-02"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.write",
+        "x-staff-mfa-required": true,
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NamedWrite"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Named"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/categories/{id}": {
+      "patch": {
+        "operationId": "updateCategory",
+        "summary": "Update Category",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-02"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NamedWrite"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Named"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/collections": {
+      "get": {
+        "operationId": "listAdminCollections",
+        "summary": "List Admin Collections",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-02"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Named"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "post": {
+        "operationId": "createCollection",
+        "summary": "Create Collection",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-02"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.write",
+        "x-staff-mfa-required": true,
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NamedWrite"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Named"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/collections/{id}": {
+      "patch": {
+        "operationId": "updateCollection",
+        "summary": "Update Collection",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-02"],
+        "security": [{"session":[]}],
+        "x-required-permission": "catalogue.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NamedWrite"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Named"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/rates": {
+      "get": {
+        "operationId": "getRateHistory",
+        "summary": "Get Rate History",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-04"],
+        "security": [{"session":[]}],
+        "x-required-permission": "rates.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Rate"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "post": {
+        "operationId": "createRateVersion",
+        "summary": "Create Rate Version",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-04"],
+        "security": [{"session":[]}],
+        "x-required-permission": "rates.write",
+        "x-staff-mfa-required": true,
+        "parameters": [{"$ref":"#/components/parameters/Idempotency"},{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RateWrite"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Rate"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/rates/{id}": {
+      "patch": {
+        "operationId": "amendFutureRate",
+        "summary": "Amend Future Rate",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-04"],
+        "security": [{"session":[]}],
+        "x-required-permission": "rates.write",
+        "x-staff-mfa-required": true,
+        "description": "Only unused, future-effective configuration can be amended under version and audit constraints. Published or referenced rate records require a new effective version.",
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RateWrite"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Rate"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/inventory/movements": {
+      "get": {
+        "operationId": "listStockMovements",
+        "summary": "List Stock Movements",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-08"],
+        "security": [{"session":[]}],
+        "x-required-permission": "inventory.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/StockMovement"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/inventory/adjustments": {
+      "post": {
+        "operationId": "recordInventoryAdjustment",
+        "summary": "Record Inventory Adjustment",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-08"],
+        "security": [{"session":[]}],
+        "x-required-permission": "inventory.write",
+        "x-staff-mfa-required": true,
+        "parameters": [{"$ref":"#/components/parameters/Idempotency"},{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/StockInput"}}}},
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/StockMovement"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/orders": {
+      "get": {
+        "operationId": "listAdminOrders",
+        "summary": "List Admin Orders",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-09"],
+        "security": [{"session":[]}],
+        "x-required-permission": "orders.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Order"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/orders/{id}": {
+      "get": {
+        "operationId": "getAdminOrder",
+        "summary": "Get Admin Order",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-09"],
+        "security": [{"session":[]}],
+        "x-required-permission": "orders.read",
+        "x-staff-mfa-required": true,
+        "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Order"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/orders/{id}/transitions": {
+      "post": {
+        "operationId": "transitionOrder",
+        "summary": "Transition Order",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-09"],
+        "security": [{"session":[]}],
+        "x-required-permission": "orders.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Transition"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Order"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/orders/{id}/dispatch-approvals": {
+      "post": {
+        "operationId": "approveDispatch",
+        "summary": "Approve Dispatch",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-08"],
+        "security": [{"session":[]}],
+        "x-required-permission": "shipments.approve",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Note"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Ref"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/orders/{id}/dispatch": {
+      "post": {
+        "operationId": "dispatchOrder",
+        "summary": "Dispatch Order",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-08"],
+        "security": [{"session":[]}],
+        "x-required-permission": "shipments.dispatch",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DispatchInput"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Tracking"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/shipments/{id}/events": {
+      "post": {
+        "operationId": "recordShipmentEvent",
+        "summary": "Record Shipment Event",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-08"],
+        "security": [{"session":[]}],
+        "x-required-permission": "shipments.dispatch",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Tracking"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Tracking"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/returns": {
+      "get": {
+        "operationId": "listAdminReturns",
+        "summary": "List Admin Returns",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-10"],
+        "security": [{"session":[]}],
+        "x-required-permission": "returns.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Return"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/returns/{id}/transitions": {
+      "post": {
+        "operationId": "transitionReturn",
+        "summary": "Transition Return",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-10"],
+        "security": [{"session":[]}],
+        "x-required-permission": "returns.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Transition"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Return"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/returns/{id}/inspect": {
+      "post": {
+        "operationId": "inspectReturn",
+        "summary": "Inspect Return",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-10"],
+        "security": [{"session":[]}],
+        "x-required-permission": "returns.inspect",
+        "x-staff-mfa-required": true,
+        "description": "Verify inspection scope, custody and serialized identifier. Hold damaged or mismatched pieces in quarantine.",
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Inspection"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Return"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/payments/reconciliation": {
+      "get": {
+        "operationId": "listPaymentReconciliation",
+        "summary": "List Payment Reconciliation",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-07"],
+        "security": [{"session":[]}],
+        "x-required-permission": "payments.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Reconciliation"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/payments/reconciliation/{id}/actions": {
+      "post": {
+        "operationId": "resolvePaymentException",
+        "summary": "Resolve Payment Exception",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-07"],
+        "security": [{"session":[]}],
+        "x-required-permission": "payments.reconcile",
+        "x-staff-mfa-required": true,
+        "description": "Require auditable operator action; controlled reallocation verifies availability and custody under stock lock. No browser claim changes capture truth.",
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReconcileInput"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Reconciliation"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/payments/{id}/refunds": {
+      "post": {
+        "operationId": "requestRefund",
+        "summary": "Request Refund",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-10"],
+        "security": [{"session":[]}],
+        "x-required-permission": "payments.refund",
+        "x-staff-mfa-required": true,
+        "description": "Lock captured payment, include pending refunds in refundable balance, dedupe provider request, and record an auditable refund job. Authoritative provider status completes the refund.",
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RefundInput"}}}},
+        "responses": {
+          "202": {
+            "description": "Accepted for processing",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Refund"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/cms": {
+      "get": {
+        "operationId": "listCmsPages",
+        "summary": "List Cms Pages",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-11"],
+        "security": [{"session":[]}],
+        "x-required-permission": "cms.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/CmsPage"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "post": {
+        "operationId": "createCmsPage",
+        "summary": "Create Cms Page",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-11"],
+        "security": [{"session":[]}],
+        "x-required-permission": "cms.edit",
+        "x-staff-mfa-required": true,
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentWrite"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CmsPage"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/cms/{id}": {
+      "patch": {
+        "operationId": "saveCmsDraft",
+        "summary": "Save Cms Draft",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-11"],
+        "security": [{"session":[]}],
+        "x-required-permission": "cms.edit",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ContentWrite"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/CmsPage"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/cms/{id}/preview": {
+      "get": {
+        "operationId": "previewCmsVersion",
+        "summary": "Preview Cms Version",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-11"],
+        "security": [{"session":[]}],
+        "x-required-permission": "cms.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"name":"version","in":"query","required":true,"schema":{"type":"integer","minimum":1}},
+          {"name":"viewport","in":"query","required":false,"schema":{"type":"string","enum":["mobile","desktop"]}}
+        ],
+        "responses": {
+          "200": {"description":"Successful response","content":{"text/html":{"schema":{"type":"string"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/cms/{id}/publish": {
+      "post": {
+        "operationId": "publishCmsVersion",
+        "summary": "Publish Cms Version",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-11"],
+        "security": [{"session":[]}],
+        "x-required-permission": "cms.publish",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Version"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/CmsPage"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/cms/{id}/rollback": {
+      "post": {
+        "operationId": "restoreCmsVersion",
+        "summary": "Restore Cms Version",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-11"],
+        "security": [{"session":[]}],
+        "x-required-permission": "cms.publish",
+        "x-staff-mfa-required": true,
+        "description": "Restore by recording a newly published version pointing to the selected approved content. Keep draft and publish permissions distinct.",
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Version"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/CmsPage"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/cms/media": {
+      "post": {
+        "operationId": "uploadCmsMedia",
+        "summary": "Upload Cms Media",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-11"],
+        "security": [{"session":[]}],
+        "x-required-permission": "cms.edit",
+        "x-staff-mfa-required": true,
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"multipart/form-data":{"schema":{"$ref":"#/components/schemas/AssetInput"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Media"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        },
+        "description": " Quarantine and validate file content, type and size before use. Return evidence and private certificates require actor-scoped access."
+      }
+    },
+    "/admin/promotions": {
+      "get": {
+        "operationId": "listPromotions",
+        "summary": "List Promotions",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-11"],
+        "security": [{"session":[]}],
+        "x-required-permission": "promotions.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Promotion"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "post": {
+        "operationId": "createPromotion",
+        "summary": "Create Promotion",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-11"],
+        "security": [{"session":[]}],
+        "x-required-permission": "promotions.write",
+        "x-staff-mfa-required": true,
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PromotionWrite"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Promotion"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/promotions/{id}": {
+      "patch": {
+        "operationId": "updatePromotion",
+        "summary": "Update Promotion",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-11"],
+        "security": [{"session":[]}],
+        "x-required-permission": "promotions.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PromotionWrite"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Promotion"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/customers": {
+      "get": {
+        "operationId": "listAdminCustomers",
+        "summary": "List Admin Customers",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "customers.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Customer"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/roles": {
+      "get": {
+        "operationId": "listRoles",
+        "summary": "List Roles",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "roles.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Role"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "post": {
+        "operationId": "createRole",
+        "summary": "Create Role",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "roles.write",
+        "x-staff-mfa-required": true,
+        "parameters": [{"$ref":"#/components/parameters/Csrf"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RoleInput"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Role"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/roles/{id}": {
+      "patch": {
+        "operationId": "updateRole",
+        "summary": "Update Role",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "roles.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RoleInput"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Role"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/staff/{id}/roles": {
+      "put": {
+        "operationId": "assignStaffRoles",
+        "summary": "Assign Staff Roles",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "roles.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/StaffRolesInput"}}}},
+        "responses": {
+          "204": {"description":"Completed without response body"},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/audit": {
+      "get": {
+        "operationId": "listAuditEntries",
+        "summary": "List Audit Entries",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "audit.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/AuditEntry"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/settings/{key}": {
+      "get": {
+        "operationId": "getSetting",
+        "summary": "Get Setting",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "settings.read",
+        "x-staff-mfa-required": true,
+        "parameters": [{"name":"key","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/SettingInput"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "put": {
+        "operationId": "updateSetting",
+        "summary": "Update Setting",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "settings.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"key","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SettingInput"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/SettingInput"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/reports/{type}": {
+      "get": {
+        "operationId": "getReport",
+        "summary": "Get Report",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "reports.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {"type":"string","enum":["sales","stock","refunds","payment-reconciliation"]}
+          },
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          },
+          {"name":"from","in":"query","required":true,"schema":{"type":"string","format":"date-time"}},
+          {"name":"to","in":"query","required":true,"schema":{"type":"string","format":"date-time"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/ReportRow"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/reports/{type}/exports": {
+      "post": {
+        "operationId": "requestReportExport",
+        "summary": "Request Report Export",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "reports.export",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {"type":"string","enum":["sales","stock","refunds","payment-reconciliation"]}
+          },
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReportRange"}}}},
+        "responses": {
+          "202": {
+            "description": "Accepted for processing",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/ExportJob"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/exports/{id}": {
+      "get": {
+        "operationId": "getExportStatus",
+        "summary": "Get Export Status",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "reports.export",
+        "x-staff-mfa-required": true,
+        "description": "Check requester, current report permissions and expiry on every access.",
+        "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/ExportJob"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/exports/{id}/file": {
+      "get": {
+        "operationId": "downloadReportExport",
+        "summary": "Download Report Export",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-12"],
+        "security": [{"session":[]}],
+        "x-required-permission": "reports.export",
+        "x-staff-mfa-required": true,
+        "description": "Recheck requester, report scope and current permission. Stream private CSV with formula injection mitigation.",
+        "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}],
+        "responses": {
+          "200": {"description":"Successful response","content":{"text/csv":{"schema":{"type":"string"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/support/tickets": {
+      "get": {
+        "operationId": "listSupportTickets",
+        "summary": "List Support Tickets",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-13"],
+        "security": [{"session":[]}],
+        "x-required-permission": "support.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Ticket"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/support/tickets/{id}": {
+      "patch": {
+        "operationId": "updateSupportTicket",
+        "summary": "Update Support Ticket",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-13"],
+        "security": [{"session":[]}],
+        "x-required-permission": "support.write",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TicketUpdate"}}}},
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Ticket"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/notifications": {
+      "get": {
+        "operationId": "listNotificationAttempts",
+        "summary": "List Notification Attempts",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-13"],
+        "security": [{"session":[]}],
+        "x-required-permission": "notifications.read",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":1,"default":1}},
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"integer","minimum":1,"maximum":100,"default":24}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {"type":"array","items":{"$ref":"#/components/schemas/Status"}},
+                    "pagination": {"$ref":"#/components/schemas/Page"}
+                  },
+                  "required": ["data","pagination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/admin/notifications/{id}/retry": {
+      "post": {
+        "operationId": "retryNotification",
+        "summary": "Retry Notification",
+        "tags": ["Administration"],
+        "x-requirements": ["FR-13"],
+        "security": [{"session":[]}],
+        "x-required-permission": "notifications.retry",
+        "x-staff-mfa-required": true,
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Idempotency"},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Note"}}}},
+        "responses": {
+          "202": {
+            "description": "Accepted for processing",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Status"}}}
+          },
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/orders/{id}/uploads/return-evidence": {
+      "post": {
+        "operationId": "uploadReturnEvidence",
+        "summary": "Upload Return Evidence",
+        "tags": ["Storefront"],
+        "x-requirements": ["FR-10"],
+        "security": [{"session":[]},{"guestOrder":[]}],
+        "parameters": [
+          {"name":"id","in":"path","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+          {"$ref":"#/components/parameters/Csrf"}
+        ],
+        "requestBody": {"required":true,"content":{"multipart/form-data":{"schema":{"$ref":"#/components/schemas/AssetInput"}}}},
+        "responses": {
+          "201": {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Ref"}}}},
+          "401": {"$ref":"#/components/responses/Error"},
+          "403": {"$ref":"#/components/responses/Error"},
+          "404": {"$ref":"#/components/responses/Error"},
+          "409": {"$ref":"#/components/responses/Error"},
+          "422": {"$ref":"#/components/responses/Error"},
+          "429": {"$ref":"#/components/responses/RateLimit"},
+          "default": {"$ref":"#/components/responses/Error"}
+        },
+        "description": " Quarantine and validate file content, type and size before use. Return evidence and private certificates require actor-scoped access."
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {"type":"string","minLength":1},
+          "message": {"type":"string","minLength":1},
+          "fields": {"type":"object","additionalProperties":{"type":"array","items":{"type":"string","minLength":1}}},
+          "request_id": {"type":"string","minLength":1}
+        },
+        "required": ["code","message","request_id"]
+      },
+      "Ref": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"id":{"type":"string","minLength":1,"maxLength":100}},
+        "required": ["id"]
+      },
+      "Version": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"version":{"type":"integer","minimum":1}},
+        "required": ["version"]
+      },
+      "Note": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"reason":{"type":"string","minLength":1}},
+        "required": ["reason"]
+      },
+      "Transition": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {"type":"string","minLength":1},
+          "reason": {"type":"string","minLength":1},
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["action","version"]
+      },
+      "Page": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "page": {"type":"integer","minimum":1},
+          "per_page": {"type":"integer","minimum":1},
+          "total": {"type":"integer","minimum":0}
+        },
+        "required": ["page","per_page","total"]
+      },
+      "Address": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "recipient": {"type":"string","minLength":1},
+          "line1": {"type":"string","minLength":1},
+          "line2": {"type":"string","minLength":1},
+          "city": {"type":"string","minLength":1},
+          "region": {"type":"string","minLength":1},
+          "postcode": {"type":"string","minLength":1},
+          "country": {"type":"string","pattern":"^[A-Z]{2}$"},
+          "phone": {"type":"string","minLength":1}
+        },
+        "required": ["recipient","line1","city","region","postcode","country","phone"]
+      },
+      "Contact": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"email":{"type":"string","format":"email"},"phone":{"type":"string","minLength":1}},
+        "required": ["email"]
+      },
+      "Customer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "name": {"type":"string","minLength":1},
+          "contact": {"$ref":"#/components/schemas/Contact"},
+          "verified": {"type":"boolean"},
+          "marketing_opt_in": {"type":"boolean"}
+        },
+        "required": ["id","name","contact","verified","marketing_opt_in"]
+      },
+      "VariantInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sku": {"type":"string","minLength":1},
+          "size": {"type":"string","minLength":1},
+          "metal": {"type":"string","minLength":1},
+          "purity": {"type":"string","minLength":1},
+          "net_weight_g": {"type":"string","pattern":"^[0-9]+(\\.[0-9]+)?$"},
+          "gross_weight_g": {"type":"string","pattern":"^[0-9]+(\\.[0-9]+)?$"},
+          "weight_estimated": {"type":"boolean"},
+          "pricing_mode": {"type":"string","enum":["fixed","rate_based"]},
+          "fixed_price": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "stone_value": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "making_rule_id": {"type":"string","minLength":1,"maxLength":100},
+          "other_charge_rule_ids": {"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},
+          "serialized": {"type":"boolean"},
+          "active": {"type":"boolean"}
+        },
+        "required": ["sku","metal","purity","pricing_mode","serialized","active"]
+      },
+      "Variant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "sku": {"type":"string","minLength":1},
+          "size": {"anyOf":[{"type":"string","minLength":1},{"type":"null"}]},
+          "metal": {"type":"string","minLength":1},
+          "purity": {"type":"string","minLength":1},
+          "net_weight_g": {"anyOf":[{"type":"string","pattern":"^[0-9]+(\\.[0-9]+)?$"},{"type":"null"}]},
+          "gross_weight_g": {"anyOf":[{"type":"string","pattern":"^[0-9]+(\\.[0-9]+)?$"},{"type":"null"}]},
+          "weight_estimated": {"type":"boolean"},
+          "pricing_mode": {"type":"string","enum":["fixed","rate_based"]},
+          "available": {"type":"boolean"},
+          "indicative_price": {"anyOf":[{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},{"type":"null"}]},
+          "currency": {"type":"string","pattern":"^[A-Z]{3}$","example":"INR"},
+          "media": {"type":"array","items":{"$ref":"#/components/schemas/Media"}},
+          "stones": {"type":"array","items":{"type":"string","minLength":1}},
+          "certificate_disclosure": {"anyOf":[{"type":"string","minLength":1},{"type":"null"}]}
+        },
+        "required": [
+          "id",
+          "sku",
+          "size",
+          "metal",
+          "purity",
+          "net_weight_g",
+          "gross_weight_g",
+          "weight_estimated",
+          "pricing_mode",
+          "available",
+          "indicative_price",
+          "currency",
+          "media",
+          "stones",
+          "certificate_disclosure"
+        ]
+      },
+      "Media": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "url": {"type":"string","format":"uri-reference"},
+          "kind": {"type":"string","enum":["image","video"]},
+          "alt": {"type":"string","minLength":1},
+          "poster": {"type":"string","format":"uri-reference"}
+        },
+        "required": ["id","url","kind","alt"]
+      },
+      "ProductWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "slug": {"type":"string","minLength":1},
+          "name": {"type":"string","minLength":1},
+          "description": {"type":"string","minLength":1},
+          "category_id": {"type":"string","minLength":1,"maxLength":100},
+          "collection_ids": {"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},
+          "occasion_ids": {"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},
+          "seo_title": {"type":"string","minLength":1},
+          "seo_description": {"type":"string","minLength":1},
+          "size_guide_id": {"type":"string","minLength":1,"maxLength":100},
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["slug","name","description","category_id","collection_ids"]
+      },
+      "Product": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "slug": {"type":"string","minLength":1},
+          "name": {"type":"string","minLength":1},
+          "description": {"type":"string","minLength":1},
+          "category_slug": {"type":"string","minLength":1},
+          "collection_slugs": {"type":"array","items":{"type":"string","minLength":1}},
+          "canonical_url": {"type":"string","format":"uri-reference"},
+          "variants": {"type":"array","items":{"$ref":"#/components/schemas/Variant"}},
+          "media": {"type":"array","items":{"$ref":"#/components/schemas/Media"}},
+          "size_guide_url": {"anyOf":[{"type":"string","format":"uri-reference"},{"type":"null"}]}
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "category_slug",
+          "collection_slugs",
+          "canonical_url",
+          "variants",
+          "media",
+          "size_guide_url"
+        ]
+      },
+      "NamedWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "slug": {"type":"string","minLength":1},
+          "name": {"type":"string","minLength":1},
+          "description": {"type":"string","minLength":1},
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["slug","name"]
+      },
+      "Named": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "slug": {"type":"string","minLength":1},
+          "name": {"type":"string","minLength":1},
+          "description": {"type":"string","minLength":1},
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["id","slug","name","description","version"]
+      },
+      "RateWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metal": {"type":"string","minLength":1},
+          "purity": {"type":"string","minLength":1},
+          "unit": {"type":"string","enum":["gram"]},
+          "currency": {"type":"string","pattern":"^[A-Z]{3}$","example":"INR"},
+          "rate": {"type":"string","pattern":"^[0-9]+(\\.[0-9]+)?$"},
+          "effective_at": {"type":"string","format":"date-time"},
+          "source": {"type":"string","minLength":1}
+        },
+        "required": ["metal","purity","unit","currency","rate","effective_at","source"]
+      },
+      "Rate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"id":{"type":"string","minLength":1,"maxLength":100},"details":{"$ref":"#/components/schemas/RateWrite"}},
+        "required": ["id","details"]
+      },
+      "CartItemInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"variant_id":{"type":"string","minLength":1,"maxLength":100},"quantity":{"type":"integer","minimum":1}},
+        "required": ["variant_id","quantity"]
+      },
+      "QuantityInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"quantity":{"type":"integer","minimum":1}},
+        "required": ["quantity"]
+      },
+      "CartItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "variant_id": {"type":"string","minLength":1,"maxLength":100},
+          "quantity": {"type":"integer","minimum":1},
+          "available": {"type":"boolean"}
+        },
+        "required": ["id","variant_id","quantity","available"]
+      },
+      "Cart": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "version": {"type":"integer","minimum":1},
+          "items": {"type":"array","items":{"$ref":"#/components/schemas/CartItem"}},
+          "indicative_total": {"anyOf":[{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},{"type":"null"}]},
+          "currency": {"type":"string","pattern":"^[A-Z]{3}$","example":"INR"},
+          "merge_issues": {"type":"array","items":{"$ref":"#/components/schemas/SessionCartIssue"}}
+        },
+        "required": ["id","version","items","indicative_total","currency"]
+      },
+      "QuoteInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cart_version": {"type":"integer","minimum":1},
+          "postcode": {"type":"string","minLength":1},
+          "shipping_option_id": {"type":"string","minLength":1,"maxLength":100},
+          "coupon": {"type":"string","minLength":1},
+          "address": {"$ref":"#/components/schemas/Address"}
+        },
+        "required": ["cart_version","postcode","shipping_option_id"]
+      },
+      "ShippingInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"postcode":{"type":"string","minLength":1},"cart_version":{"type":"integer","minimum":1}},
+        "required": ["postcode","cart_version"]
+      },
+      "ShippingOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "name": {"type":"string","minLength":1},
+          "estimated_dispatch_at": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+          "estimated_delivery_at": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+          "charge": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "currency": {"type":"string","pattern":"^[A-Z]{3}$","example":"INR"}
+        },
+        "required": ["id","name","estimated_dispatch_at","estimated_delivery_at","charge","currency"]
+      },
+      "Components": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metal": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "stones": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "making": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "other": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "fixed_price": {"anyOf":[{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},{"type":"null"}]},
+          "discount": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "shipping": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "tax": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "payable": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "currency": {"type":"string","pattern":"^[A-Z]{3}$","example":"INR"}
+        },
+        "required": ["metal","stones","making","other","fixed_price","discount","shipping","tax","payable","currency"]
+      },
+      "QuoteLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant_id": {"type":"string","minLength":1,"maxLength":100},
+          "quantity": {"type":"integer","minimum":1},
+          "rate_id": {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]},
+          "breakdown": {"$ref":"#/components/schemas/Components"}
+        },
+        "required": ["variant_id","quantity","rate_id","breakdown"]
+      },
+      "Quote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "cart_version": {"type":"integer","minimum":1},
+          "status": {"type":"string","enum":["valid","accepted","expired"]},
+          "expires_at": {"type":"string","format":"date-time"},
+          "lines": {"type":"array","items":{"$ref":"#/components/schemas/QuoteLine"}},
+          "totals": {"$ref":"#/components/schemas/Components"}
+        },
+        "required": ["id","cart_version","status","expires_at","lines","totals"]
+      },
+      "Checkout": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "quote_id": {"type":"string","minLength":1,"maxLength":100},
+          "accept_quote": {"type":"boolean","const":true},
+          "shipping_address": {"$ref":"#/components/schemas/Address"},
+          "billing_address": {"$ref":"#/components/schemas/Address"},
+          "contact": {"$ref":"#/components/schemas/Contact"},
+          "shipping_option_id": {"type":"string","minLength":1,"maxLength":100}
+        },
+        "required": ["quote_id","accept_quote","shipping_address","contact","shipping_option_id"]
+      },
+      "OrderLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "sku": {"type":"string","minLength":1},
+          "name": {"type":"string","minLength":1},
+          "quote_line_snapshot": {"$ref":"#/components/schemas/QuoteLine"}
+        },
+        "required": ["id","sku","name","quote_line_snapshot"]
+      },
+      "Order": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "reference": {"type":"string","minLength":1},
+          "status": {
+            "type": "string",
+            "enum": ["pending_payment","confirmed","processing","shipped","delivered","cancelled","return_in_progress"]
+          },
+          "payment_status": {
+            "type": "string",
+            "enum": ["initiated","pending","captured","failed","partially_refunded","refunded","exception"]
+          },
+          "created_at": {"type":"string","format":"date-time"},
+          "totals": {"$ref":"#/components/schemas/Components"},
+          "items": {"type":"array","items":{"$ref":"#/components/schemas/OrderLine"}},
+          "reservation_expires_at": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+          "invoice_id": {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]}
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "payment_status",
+          "created_at",
+          "totals",
+          "items",
+          "reservation_expires_at",
+          "invoice_id"
+        ]
+      },
+      "PaymentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"method":{"type":"string","minLength":1}},
+        "required": []
+      },
+      "PaymentAttempt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "status": {"type":"string","enum":["initiated","pending","captured","failed","exception"]},
+          "provider": {"type":"string","minLength":1},
+          "provider_reference": {"type":"string","minLength":1},
+          "checkout_url": {"type":"string","format":"uri"},
+          "expires_at": {"type":"string","format":"date-time"},
+          "checkout_parameters": {
+            "type": "object",
+            "description": "Approved provider-specific public hosted-checkout initialization fields, documented once the provider and integration are approved.",
+            "additionalProperties": {"type":"string"}
+          }
+        },
+        "required": ["id","status","provider","provider_reference","expires_at"]
+      },
+      "Tracking": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "shipment_id": {"type":"string","minLength":1,"maxLength":100},
+          "status": {"type":"string","minLength":1},
+          "carrier": {"type":"string","minLength":1},
+          "tracking_reference": {"type":"string","minLength":1},
+          "updated_at": {"type":"string","format":"date-time"}
+        },
+        "required": ["shipment_id","status","carrier","tracking_reference","updated_at"]
+      },
+      "ReturnInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "order_item_id": {"type":"string","minLength":1,"maxLength":100},
+                "quantity": {"type":"integer","minimum":1}
+              },
+              "required": ["order_item_id","quantity"]
+            }
+          },
+          "reason": {"type":"string","minLength":1},
+          "evidence_ids": {"type":"array","items":{"type":"string","minLength":1,"maxLength":100}}
+        },
+        "required": ["items","reason","evidence_ids"]
+      },
+      "Return": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "order_id": {"type":"string","minLength":1,"maxLength":100},
+          "status": {
+            "type": "string",
+            "enum": ["requested","reviewed","approved","rejected","received","inspected","refund_approved","closed"]
+          },
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["id","order_id","status","version"]
+      },
+      "Inspection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "return_item_id": {"type":"string","minLength":1,"maxLength":100},
+          "piece_serial": {"type":"string","minLength":1},
+          "condition": {"type":"string","minLength":1},
+          "disposition": {"type":"string","enum":["sellable","quarantine"]},
+          "reason": {"type":"string","minLength":1},
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["return_item_id","condition","disposition","reason","version"]
+      },
+      "RefundInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "return_id": {"type":"string","minLength":1,"maxLength":100},
+          "amount": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "reason": {"type":"string","minLength":1}
+        },
+        "required": ["amount","reason"]
+      },
+      "Refund": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "status": {"type":"string","enum":["pending","succeeded","failed","exception"]},
+          "amount": {"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},
+          "currency": {"type":"string","pattern":"^[A-Z]{3}$","example":"INR"}
+        },
+        "required": ["id","status","amount","currency"]
+      },
+      "StockInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant_id": {"type":"string","minLength":1,"maxLength":100},
+          "piece_serial": {"type":"string","minLength":1},
+          "certificate_id": {"type":"string","minLength":1,"maxLength":100},
+          "hallmark_reference": {"type":"string","minLength":1},
+          "location": {"type":"string","minLength":1},
+          "action": {"type":"string","enum":["receive","adjust","damage","quarantine"]},
+          "quantity_delta": {"type":"integer"},
+          "reason": {"type":"string","minLength":1}
+        },
+        "required": ["variant_id","location","action","quantity_delta","reason"]
+      },
+      "DispatchInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "carrier": {"type":"string","minLength":1},
+          "tracking_reference": {"type":"string","minLength":1},
+          "piece_ids": {"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},
+          "custody_reference": {"type":"string","minLength":1},
+          "approval_id": {"type":"string","minLength":1,"maxLength":100},
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["carrier","tracking_reference","piece_ids","custody_reference","version"]
+      },
+      "ContentWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "slug": {"type":"string","minLength":1},
+          "title": {"type":"string","minLength":1},
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {"type":"string","minLength":1},
+                "heading": {"type":"string","minLength":1},
+                "text": {"type":"string","minLength":1},
+                "media_id": {"type":"string","minLength":1,"maxLength":100},
+                "link": {"type":"string","format":"uri-reference"}
+              },
+              "required": ["kind"]
+            }
+          },
+          "version": {"type":"integer","minimum":1},
+          "seo_title": {"type":"string","minLength":1},
+          "seo_description": {"type":"string","minLength":1}
+        },
+        "required": ["slug","title","sections"]
+      },
+      "PromotionWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {"type":"string","minLength":1},
+          "discount_kind": {"type":"string","enum":["amount","percent"]},
+          "value": {"type":"string","pattern":"^[0-9]+(\\.[0-9]+)?$"},
+          "starts_at": {"type":"string","format":"date-time"},
+          "ends_at": {"type":"string","format":"date-time"},
+          "eligible_variant_ids": {"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},
+          "usage_limit": {"type":"integer","minimum":1},
+          "stacking_rule_id": {"type":"string","minLength":1,"maxLength":100},
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["code","discount_kind","value","starts_at","ends_at","stacking_rule_id"]
+      },
+      "ProfileInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"name":{"type":"string","minLength":1},"marketing_opt_in":{"type":"boolean"}},
+        "required": []
+      },
+      "TicketInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type":"string","minLength":1},
+          "contact": {"$ref":"#/components/schemas/Contact"},
+          "kind": {"type":"string","enum":["inquiry","callback","appointment"]},
+          "message": {"type":"string","minLength":1},
+          "order_reference": {"type":"string","minLength":1}
+        },
+        "required": ["name","contact","kind","message"]
+      },
+      "Ticket": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "status": {"type":"string","enum":["open","assigned","resolved"]},
+          "assignee_id": {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]}
+        },
+        "required": ["id","status","assignee_id"]
+      },
+      "AssetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "file": {"type":"string","format":"binary"},
+          "purpose": {"type":"string","enum":["product_media","certificate","cms_media","return_evidence"]},
+          "alt": {"type":"string","minLength":1}
+        },
+        "required": ["file","purpose"]
+      },
+      "AuthInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {"type":"string","format":"email"},
+          "password": {"type":"string","format":"password"},
+          "name": {"type":"string","minLength":1}
+        },
+        "required": ["email","password","name"]
+      },
+      "EmailInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"email":{"type":"string","format":"email"}},
+        "required": ["email"]
+      },
+      "ResetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {"type":"string","format":"email"},
+          "token": {"type":"string","minLength":1},
+          "password": {"type":"string","format":"password"}
+        },
+        "required": ["email","token","password"]
+      },
+      "RoleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type":"string","minLength":1},
+          "permissions": {"type":"array","items":{"type":"string","minLength":1}},
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["name","permissions"]
+      },
+      "StaffRolesInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "role_ids": {"type":"array","items":{"type":"string","minLength":1,"maxLength":100}},
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["role_ids","version"]
+      },
+      "SettingInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "oneOf": [
+              {"type":"string","minLength":1},
+              {"type":"number"},
+              {"type":"boolean"},
+              {"type":"array","items":{"type":"string","minLength":1}}
+            ]
+          },
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["value","version"]
+      },
+      "Status": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "status": {"type":"string","minLength":1},
+          "updated_at": {"type":"string","format":"date-time"}
+        },
+        "required": ["id","status","updated_at"]
+      },
+      "AuditEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "actor_id": {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]},
+          "action": {"type":"string","minLength":1},
+          "resource_type": {"type":"string","minLength":1},
+          "resource_id": {"type":"string","minLength":1,"maxLength":100},
+          "request_id": {"type":"string","minLength":1},
+          "created_at": {"type":"string","format":"date-time"},
+          "before": {"type":"object"},
+          "after": {"type":"object"}
+        },
+        "required": ["id","actor_id","action","resource_type","resource_id","request_id","created_at"]
+      },
+      "ReportRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group": {"type":"string","minLength":1},
+          "count": {"type":"integer","minimum":0},
+          "total": {"anyOf":[{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},{"type":"null"}]},
+          "currency": {"anyOf":[{"type":"string","pattern":"^[A-Z]{3}$","example":"INR"},{"type":"null"}]}
+        },
+        "required": ["group","count","total","currency"]
+      },
+      "Reconciliation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "status": {"type":"string","enum":["matched","mismatch","late_capture","duplicate_capture","unmatched"]},
+          "order_id": {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]},
+          "provider_reference": {"type":"string","minLength":1},
+          "captured_amount": {"anyOf":[{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$","example":"46100.00"},{"type":"null"}]},
+          "currency": {"anyOf":[{"type":"string","pattern":"^[A-Z]{3}$","example":"INR"},{"type":"null"}]},
+          "updated_at": {"type":"string","format":"date-time"}
+        },
+        "required": ["id","status","order_id","provider_reference","captured_amount","currency","updated_at"]
+      },
+      "ReconcileInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {"type":"string","enum":["resolve_verified_match","request_refund_review","request_controlled_reallocation"]},
+          "reason": {"type":"string","minLength":1},
+          "version": {"type":"integer","minimum":1}
+        },
+        "required": ["action","reason","version"]
+      },
+      "StockMovement": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "variant_id": {"type":"string","minLength":1,"maxLength":100},
+          "piece_id": {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]},
+          "location": {"type":"string","minLength":1},
+          "action": {"type":"string","minLength":1},
+          "quantity_delta": {"type":"integer"},
+          "created_at": {"type":"string","format":"date-time"}
+        },
+        "required": ["id","variant_id","piece_id","location","action","quantity_delta","created_at"]
+      },
+      "ExportJob": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "status": {"type":"string","enum":["queued","processing","ready","failed"]},
+          "expires_at": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]}
+        },
+        "required": ["id","status","expires_at"]
+      },
+      "CheckoutResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "order": {"$ref":"#/components/schemas/Order"},
+          "guest_order_access": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {"expires_at":{"type":"string","format":"date-time"}},
+            "required": ["expires_at"]
+          }
+        },
+        "required": ["order"]
+      },
+      "MfaInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"code":{"type":"string","minLength":1}},
+        "required": ["code"]
+      },
+      "SavedAddress": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"id":{"type":"string","minLength":1,"maxLength":100},"address":{"$ref":"#/components/schemas/Address"}},
+        "required": ["id","address"]
+      },
+      "WishlistItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"variant_id":{"type":"string","minLength":1,"maxLength":100}},
+        "required": ["variant_id"]
+      },
+      "ShippingOptions": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"options":{"type":"array","items":{"$ref":"#/components/schemas/ShippingOption"}}},
+        "required": ["options"]
+      },
+      "TrackingList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"shipments":{"type":"array","items":{"$ref":"#/components/schemas/Tracking"}}},
+        "required": ["shipments"]
+      },
+      "AdminProduct": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "status": {"type":"string","enum":["draft","published","archived"]},
+          "data": {"$ref":"#/components/schemas/ProductWrite"}
+        },
+        "required": ["id","status","data"]
+      },
+      "CmsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type":"string","minLength":1,"maxLength":100},
+          "draft_version": {"type":"integer","minimum":1},
+          "published_version": {"anyOf":[{"type":"integer","minimum":1},{"type":"null"}]},
+          "data": {"$ref":"#/components/schemas/ContentWrite"}
+        },
+        "required": ["id","draft_version","published_version","data"]
+      },
+      "Promotion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"id":{"type":"string","minLength":1,"maxLength":100},"data":{"$ref":"#/components/schemas/PromotionWrite"}},
+        "required": ["id","data"]
+      },
+      "Role": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"id":{"type":"string","minLength":1,"maxLength":100},"data":{"$ref":"#/components/schemas/RoleInput"}},
+        "required": ["id","data"]
+      },
+      "ReportRange": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"from":{"type":"string","format":"date-time"},"to":{"type":"string","format":"date-time"}},
+        "required": ["from","to"]
+      },
+      "TicketUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "assignee_id": {"anyOf":[{"type":"string","minLength":1,"maxLength":100},{"type":"null"}]},
+          "status": {"type":"string","enum":["open","assigned","resolved"]},
+          "note": {"type":"string","minLength":1}
+        },
+        "required": ["assignee_id","status","note"]
+      },
+      "WebhookEvent": {
+        "type": "object",
+        "description": "Provider-native JSON envelope. Provider selection determines fields, approved event names and signature header. Verification binds original bytes before parsing.",
+        "additionalProperties": true
+      },
+      "VerificationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"token":{"type":"string","minLength":1}},
+        "required": ["token"]
+      },
+      "SessionCartIssue": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant_id": {"type":"string"},
+          "reason": {"type":"string","enum":["unavailable","stock_limit","invalid_variant"]}
+        },
+        "required": ["variant_id","reason"]
+      },
+      "LoginInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"email":{"type":"string","format":"email"},"password":{"type":"string","format":"password"}},
+        "required": ["email","password"]
+      }
+    },
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "jewellery_session",
+        "description": "Proposed cookie name. First-party server-side session with CSRF on mutations."
+      },
+      "guestOrder": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "jewellery_guest_order",
+        "description": "Proposed cookie name. Opaque scoped guest grant, hashed server-side and expiring."
+      },
+      "providerSignature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Razorpay-Signature",
+        "description": "Provisional Razorpay header; gateway decision controls the adapter and exact provider contract."
+      }
+    },
+    "parameters": {
+      "Idempotency": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {"type":"string","minLength":16,"maxLength":128}
+      },
+      "Csrf": {
+        "name": "X-XSRF-TOKEN",
+        "in": "header",
+        "required": true,
+        "schema": {"type":"string"},
+        "description": "Same-origin CSRF token from Laravel CSRF initialization."
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Request rejected",
+        "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}
+      },
+      "RateLimit": {
+        "description": "Rate limit exceeded",
+        "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},
+        "headers": {"Retry-After":{"schema":{"type":"integer","minimum":1}}}
+      }
+    }
+  }
+}

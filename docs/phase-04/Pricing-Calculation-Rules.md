@@ -1,0 +1,5 @@
+# Pricing calculation rules
+
+For rate-based jewellery, the metal amount is net metal grams multiplied by the effective rate per gram and quantity. Direct purity rates apply as stored. An approved pure-rate fallback multiplies by fineness once. Missing and stale rates fail closed.
+
+Making precedence is variant, product default, category default. Management can configure fixed making, per net gram or percentage of metal value. Wastage uses one method from a fixed monetary charge, percent of metal value or additional chargeable grams at the resolved rate. A percentage of net grams is equivalent to the same percentage of metal value for this linear metal calculation. Metal, making and wastage are rounded half-up to two decimal places before summation. Apply the policy discount to subtotal, then calculate inclusive or exclusive tax per version. Final amounts and quote timestamps are persisted as strings and UTC values. Real tax rules, making bases and retailer rate policy require D03–D05 approval.
